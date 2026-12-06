@@ -2,12 +2,14 @@ databases:
   - name: gym-db
     databaseName: gymdb
     plan: free
+    region: singapore
 
 services:
   - type: web
     name: gym-management
     runtime: python
     plan: free
+    region: singapore
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn app:app
     envVars:
