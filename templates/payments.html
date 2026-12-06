@@ -1,0 +1,50 @@
+{% extends "base.html" %}
+{% from "_macros.html" import plus, initials %}
+{% block title %}Payments{% endblock %}
+{% block heading %}Payments{% endblock %}
+{% block actions %}
+  <a class="btn" href="{{ url_for('payment_new') }}">{{ plus() }}<span>Record</span></a>
+{% endblock %}
+
+{% block content %}
+<div class="grid-2">
+  <section class="section">
+    <div class="section-head">
+      <div><h2>Pending dues</h2><p>Total {{ dues|sum(attribute='amount_due')|inr }}</p></div>
+    </div>
+    <div class="list">
+      {% for d in dues %}
+      <a class="row" href="{{ url_for('payment_new', sub=d.subscription_id) }}">
+        <div class="avatar">{{ initials(d.member) }}</div>
+        <div class="body">
+          <div class="title">{{ d.member }}</div>
+          <div class="meta">{{ d.plan_name }} · paid {{ d.amount_paid|inr }} of {{ d.plan_price|inr }}</div>
+        </div>
+        <span class="pill orange">{{ d.amount_due|inr }}</span>
+      </a>
+      {% else %}<div class="empty">No pending dues. 🎉</div>{% endfor %}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head"><h2>Recent payments</h2></div>
+    <div class="list plain">
+      {% for p in recent %}
+      <div class="row">
+        <div class="body">
+          <div class="title"><a href="{{ url_for('member_detail', member_id=p.member_id) }}" style="color:inherit">{{ p.name }}</a></div>
+          <div class="meta">{{ p.plan_name }} · {{ p.payment_date|nice_date }} · {{ p.mode }}</div>
+        </div>
+        <div class="end amount">{{ p.amount|inr }}</div>
+        <form class="inline" method="post" action="{{ url_for('payment_delete', payment_id=p.payment_id) }}"
+              onsubmit="return confirm('Delete this payment of {{ p.amount|inr }}?')">
+          <button class="btn danger icon small" title="Delete payment" aria-label="Delete payment">
+            <svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+          </button>
+        </form>
+      </div>
+      {% else %}<div class="empty">No payments yet.</div>{% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}

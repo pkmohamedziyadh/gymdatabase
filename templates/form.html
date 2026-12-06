@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% from "_macros.html" import back as back_btn %}
+{% block title %}{{ title }}{% endblock %}
+{% block back %}{{ back_btn(back) }}{% endblock %}
+{% block heading %}{{ title }}{% endblock %}
+
+{% block content %}
+<form method="post" class="form" novalidate>
+  <div class="list">
+    {% for f in fields %}
+    {% set val = values.get(f.name) if values else none %}
+    {% set val = '' if val is none else val %}
+    <div class="field">
+      <label for="{{ f.name }}">{{ f.label }}{% if f.required %} <span class="req">*</span>{% endif %}</label>
+      {% if f.type == 'select' %}
+        <select id="{{ f.name }}" name="{{ f.name }}">
+          {% if f.blank or not f.required %}<option value="">{{ f.blank or '—' }}</option>{% endif %}
+          {% for v, label in f.options %}
+            <option value="{{ v }}" {{ 'selected' if val|string == v|string }}>{{ label }}</option>
+          {% endfor %}
+        </select>
+      {% else %}
+        <input id="{{ f.name }}" name="{{ f.name }}" type="{{ f.type }}" value="{{ val }}"
+               {% if f.step %}step="{{ f.step }}"{% endif %}
+               {% if f.inputmode %}inputmode="{{ f.inputmode }}"{% endif %}
+               {% if f.maxlength %}maxlength="{{ f.maxlength }}"{% endif %}
+               {% if f.type == 'number' %}inputmode="decimal"{% endif %}
+               {% if f.hint %}placeholder="{{ f.hint }}"{% endif %}
+               autocomplete="off">
+      {% endif %}
+      {% if f.hint and f.type == 'select' %}<div class="hint">{{ f.hint }}</div>{% endif %}
+    </div>
+    {% endfor %}
+  </div>
+  <button class="btn block" type="submit">{{ submit }}</button>
+</form>
+<p class="sub" style="margin:14px 4px">Fields are checked by the database itself (NOT NULL, UNIQUE and CHECK constraints).</p>
+{% endblock %}

@@ -1,0 +1,51 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block heading %}Reports{% endblock %}
+
+{% block content %}
+{% set money = ['plan_price', 'amount_paid', 'amount_due', 'revenue', 'revenue_generated'] %}
+{% set numeric = money + ['payments', 'days_left', 'days_absent', 'active_clients', 'check_ins', 'hour'] %}
+<div class="report-grid">
+  {% for r in reports %}
+  <section class="card report">
+    <h3>{{ r.title }}</h3>
+    <p class="why">{{ r.why }}</p>
+    {% if r.rows %}
+    <div class="table-wrap">
+      <table>
+        <thead><tr>
+          {% for c in r.cols %}<th class="{{ 'num' if c in numeric }}">{{ c.replace('_', ' ') }}</th>{% endfor %}
+        </tr></thead>
+        <tbody>
+          {% for row in r.rows %}<tr>
+            {% for c in r.cols %}
+              {% set v = row[c] %}
+              <td class="{{ 'num' if c in numeric }}">
+                {%- if c in money -%}{{ v|inr }}
+                {%- elif v is none -%}—
+                {%- elif c == 'hour' -%}{{ '%02d:00'|format(v|int) }}
+                {%- elif v.strftime is defined -%}{{ v|nice_date }}
+                {%- else -%}{{ v }}{%- endif -%}
+              </td>
+            {% endfor %}
+          </tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <div class="empty">Nothing to report right now.</div>
+    {% endif %}
+    <details class="sql">
+      <summary>Show SQL</summary>
+      <pre>{{ r.sql }}</pre>
+    </details>
+  </section>
+  {% endfor %}
+</div>
+
+<form method="post" action="{{ url_for('reset_demo') }}" class="danger-zone" style="margin-top:28px"
+      onsubmit="return confirm('Reset everything to the original sample data?')">
+  <button class="btn danger" type="submit">Reset demo data</button>
+  <p class="sub" style="margin:8px 4px">Reloads the sample data with dates relative to today. Use before a demo.</p>
+</form>
+{% endblock %}

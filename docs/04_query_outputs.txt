@@ -1,0 +1,388 @@
+-- Output of 03_queries.sql on PostgreSQL 16, run on 06-Dec-2026
+
+INSERT INTO member (name, phone, email, gender, dob)
+VALUES ('Tanvi Bhat', '9845100016', 'tanvi.b@gmail.com', 'F', '2003-03-15');
+INSERT 0 1
+INSERT INTO subscription (member_id, plan_id, trainer_id, start_date, end_date)
+SELECT m.member_id, p.plan_id, t.trainer_id,
+       CURRENT_DATE, (CURRENT_DATE + p.duration_months * INTERVAL '1 month')::date
+FROM member m, plan p, trainer t
+WHERE m.phone = '9845100016' AND p.plan_name = 'Quarterly' AND t.name = 'Meera Iyer';
+INSERT 0 1
+INSERT INTO payment (subscription_id, amount)
+SELECT s.subscription_id, 2500
+FROM subscription s JOIN member m ON m.member_id = s.member_id
+WHERE m.phone = '9845100016';
+INSERT 0 1
+SELECT m.member_id, m.name, m.join_date, m.status,
+       p.plan_name, s.start_date, s.end_date, py.amount, py.mode
+FROM member m
+JOIN subscription s ON s.member_id = m.member_id
+JOIN plan p         ON p.plan_id   = s.plan_id
+JOIN payment py     ON py.subscription_id = s.subscription_id
+WHERE m.phone = '9845100016';
+ member_id |    name    | join_date  | status | plan_name | start_date |  end_date  | amount  | mode 
+-----------+------------+------------+--------+-----------+------------+------------+---------+------
+        16 | Tanvi Bhat | 2026-12-06 | Active | Quarterly | 2026-12-06 | 2027-03-06 | 2500.00 | UPI
+(1 row)
+
+UPDATE member
+SET email = 'tanvi.bhat@outlook.com'
+WHERE phone = '9845100016';
+UPDATE 1
+UPDATE plan
+SET price = price * 1.10
+WHERE plan_name = 'Monthly';
+UPDATE 1
+SELECT plan_name, price FROM plan WHERE plan_name = 'Monthly';
+ plan_name |  price  
+-----------+---------
+ Monthly   | 1650.00
+(1 row)
+
+UPDATE member
+SET status = 'Inactive'
+WHERE member_id NOT IN (SELECT member_id FROM subscription WHERE end_date >= CURRENT_DATE)
+  AND member_id IN     (SELECT member_id FROM subscription);
+UPDATE 1
+SELECT name, status FROM member WHERE status = 'Inactive';
+      name      |  status  
+----------------+----------
+ Lakshmi Prasad | Inactive
+(1 row)
+
+DELETE FROM member WHERE phone = '9845100016';
+DELETE 1
+SELECT COUNT(*) AS remaining_rows_for_tanvi
+FROM subscription s JOIN member m ON m.member_id = s.member_id
+WHERE m.phone = '9845100016';
+ remaining_rows_for_tanvi 
+--------------------------
+                        0
+(1 row)
+
+UPDATE plan SET price = 1500 WHERE plan_name = 'Monthly';
+UPDATE 1
+SELECT m.name AS member, p.plan_name, p.price, s.start_date, s.end_date
+FROM subscription s
+INNER JOIN member m ON m.member_id = s.member_id
+INNER JOIN plan p   ON p.plan_id   = s.plan_id
+ORDER BY s.start_date DESC
+LIMIT 10;
+    member     |    plan_name    |  price   | start_date |  end_date  
+---------------+-----------------+----------+------------+------------
+ Rahul Verma   | Annual          | 13000.00 | 2026-11-26 | 2027-11-26
+ Fathima Begum | Monthly         |  1500.00 | 2026-11-26 | 2026-12-26
+ Nikhil Rao    | Monthly         |  1500.00 | 2026-11-16 | 2026-12-16
+ Kavya Hegde   | Student Monthly |  1000.00 | 2026-11-11 | 2026-12-11
+ Divya Menon   | Monthly         |  1500.00 | 2026-11-10 | 2026-12-10
+ Ravi Kumar    | Annual          | 13000.00 | 2026-11-06 | 2027-11-06
+ Aditya Joshi  | Quarterly       |  4000.00 | 2026-10-27 | 2027-01-27
+ Fathima Begum | Monthly         |  1500.00 | 2026-10-27 | 2026-11-27
+ Suresh Patil  | Half-Yearly     |  7500.00 | 2026-10-09 | 2027-04-09
+ Fathima Begum | Monthly         |  1500.00 | 2026-09-27 | 2026-10-27
+(10 rows)
+
+SELECT t.name AS trainer, t.specialization,
+       COUNT(s.subscription_id) AS total_clients
+FROM trainer t
+LEFT JOIN subscription s ON s.trainer_id = t.trainer_id
+GROUP BY t.trainer_id, t.name, t.specialization
+ORDER BY total_clients DESC;
+    trainer    |  specialization   | total_clients 
+---------------+-------------------+---------------
+ Arjun Rao     | Strength Training |             5
+ Meera Iyer    | Zumba             |             4
+ Priya Nair    | Yoga              |             3
+ Karthik Gowda | CrossFit          |             3
+ Vikram Shetty | Weight Loss       |             0
+(5 rows)
+
+SELECT p.plan_name, p.price, COUNT(s.subscription_id) AS times_sold
+FROM subscription s
+RIGHT JOIN plan p ON p.plan_id = s.plan_id
+GROUP BY p.plan_id, p.plan_name, p.price
+ORDER BY times_sold DESC;
+    plan_name    |  price   | times_sold 
+-----------------+----------+------------
+ Monthly         |  1500.00 |          5
+ Half-Yearly     |  7500.00 |          4
+ Quarterly       |  4000.00 |          4
+ Annual          | 13000.00 |          4
+ Student Monthly |  1000.00 |          3
+ Couple Annual   | 22000.00 |          0
+(6 rows)
+
+SELECT DISTINCT m1.name AS member_1, m2.name AS member_2, t.name AS common_trainer
+FROM subscription s1
+JOIN subscription s2 ON s1.trainer_id = s2.trainer_id
+                    AND s1.member_id  < s2.member_id
+JOIN member  m1 ON m1.member_id  = s1.member_id
+JOIN member  m2 ON m2.member_id  = s2.member_id
+JOIN trainer t  ON t.trainer_id  = s1.trainer_id
+WHERE s1.end_date >= CURRENT_DATE AND s2.end_date >= CURRENT_DATE
+ORDER BY common_trainer;
+   member_1    |    member_2    | common_trainer 
+---------------+----------------+----------------
+ Ravi Kumar    | Imran Khan     | Arjun Rao
+ Ravi Kumar    | Suresh Patil   | Arjun Rao
+ Suresh Patil  | Imran Khan     | Arjun Rao
+ Mohammed Faiz | Aditya Joshi   | Karthik Gowda
+ Mohammed Faiz | Rahul Verma    | Karthik Gowda
+ Rahul Verma   | Aditya Joshi   | Karthik Gowda
+ Divya Menon   | Fathima Begum  | Meera Iyer
+ Ananya Sharma | Pooja Kulkarni | Priya Nair
+ Sneha Reddy   | Ananya Sharma  | Priya Nair
+ Sneha Reddy   | Pooja Kulkarni | Priya Nair
+(10 rows)
+
+SELECT member_id, name, phone, join_date
+FROM member
+WHERE member_id NOT IN (SELECT member_id FROM subscription);
+ member_id |    name     |   phone    | join_date  
+-----------+-------------+------------+------------
+        15 | Rohan Desai | 9845100015 | 2026-12-04
+(1 row)
+
+SELECT m.name, m.phone
+FROM member m
+WHERE EXISTS (SELECT 1 FROM subscription s
+              WHERE s.member_id = m.member_id AND s.end_date >= CURRENT_DATE)
+  AND NOT EXISTS (SELECT 1 FROM attendance a
+                  WHERE a.member_id = m.member_id
+                    AND a.check_in_date >= CURRENT_DATE - 7);
+      name      |   phone    
+----------------+------------
+ Nikhil Rao     | 9845100011
+ Pooja Kulkarni | 9845100012
+ Imran Khan     | 9845100013
+(3 rows)
+
+SELECT plan_name, price
+FROM plan
+WHERE price > (SELECT AVG(price) FROM plan)
+ORDER BY price;
+   plan_name   |  price   
+---------------+----------
+ Annual        | 13000.00
+ Couple Annual | 22000.00
+(2 rows)
+
+SELECT t.name AS trainer, COUNT(*) AS clients
+FROM trainer t
+JOIN subscription s ON s.trainer_id = t.trainer_id
+GROUP BY t.trainer_id, t.name
+HAVING COUNT(*) = (SELECT MAX(cnt)
+                   FROM (SELECT COUNT(*) AS cnt
+                         FROM subscription
+                         WHERE trainer_id IS NOT NULL
+                         GROUP BY trainer_id) AS x);
+  trainer  | clients 
+-----------+---------
+ Arjun Rao |       5
+(1 row)
+
+SELECT COUNT(*)              AS total_payments,
+       SUM(amount)           AS total_revenue,
+       ROUND(AVG(amount), 2) AS avg_payment,
+       MIN(amount)           AS smallest_payment,
+       MAX(amount)           AS largest_payment
+FROM payment;
+ total_payments | total_revenue | avg_payment | smallest_payment | largest_payment 
+----------------+---------------+-------------+------------------+-----------------
+             23 |      96500.00 |     4195.65 |          1000.00 |        13000.00
+(1 row)
+
+SELECT mode, COUNT(*) AS payments, SUM(amount) AS revenue
+FROM payment
+GROUP BY mode
+HAVING SUM(amount) > 10000
+ORDER BY revenue DESC;
+ mode | payments | revenue  
+------+----------+----------
+ UPI  |       17 | 62000.00
+ Card |        4 | 20500.00
+ Cash |        2 | 14000.00
+(3 rows)
+
+SELECT gender, status, COUNT(*) AS members
+FROM member
+GROUP BY gender, status
+ORDER BY gender, status;
+ gender |  status  | members 
+--------+----------+---------
+ F      | Active   |       6
+ F      | Inactive |       1
+ M      | Active   |       8
+(3 rows)
+
+SELECT ROUND(AVG(EXTRACT(YEAR FROM AGE(dob))), 1) AS avg_age,
+       MIN(EXTRACT(YEAR FROM AGE(dob)))           AS youngest,
+       MAX(EXTRACT(YEAR FROM AGE(dob)))           AS oldest
+FROM member;
+ avg_age | youngest | oldest 
+---------+----------+--------
+    28.5 |       21 |     41
+(1 row)
+
+CREATE OR REPLACE VIEW v_active_memberships AS
+SELECT s.subscription_id,
+       m.member_id, m.name AS member, m.phone,
+       p.plan_name,
+       COALESCE(t.name, '-- No trainer --') AS trainer,
+       s.start_date, s.end_date,
+       s.end_date - CURRENT_DATE AS days_left
+FROM subscription s
+JOIN member  m      ON m.member_id  = s.member_id
+JOIN plan    p      ON p.plan_id    = s.plan_id
+LEFT JOIN trainer t ON t.trainer_id = s.trainer_id
+WHERE s.end_date >= CURRENT_DATE;
+CREATE VIEW
+SELECT member, plan_name, trainer, end_date, days_left
+FROM v_active_memberships
+ORDER BY days_left;
+     member     |    plan_name    |     trainer      |  end_date  | days_left 
+----------------+-----------------+------------------+------------+-----------
+ Mohammed Faiz  | Quarterly       | Karthik Gowda    | 2026-12-07 |         1
+ Divya Menon    | Monthly         | Meera Iyer       | 2026-12-10 |         4
+ Kavya Hegde    | Student Monthly | -- No trainer -- | 2026-12-11 |         5
+ Sneha Reddy    | Quarterly       | Priya Nair       | 2026-12-12 |         6
+ Nikhil Rao     | Monthly         | -- No trainer -- | 2026-12-16 |        10
+ Pooja Kulkarni | Half-Yearly     | Priya Nair       | 2026-12-19 |        13
+ Fathima Begum  | Monthly         | Meera Iyer       | 2026-12-26 |        20
+ Aditya Joshi   | Quarterly       | Karthik Gowda    | 2027-01-27 |        52
+ Imran Khan     | Annual          | Arjun Rao        | 2027-02-09 |        65
+ Ananya Sharma  | Half-Yearly     | Priya Nair       | 2027-03-02 |        86
+ Suresh Patil   | Half-Yearly     | Arjun Rao        | 2027-04-09 |       124
+ Ravi Kumar     | Annual          | Arjun Rao        | 2027-11-06 |       335
+ Rahul Verma    | Annual          | Karthik Gowda    | 2027-11-26 |       355
+(13 rows)
+
+CREATE OR REPLACE VIEW v_member_dues AS
+SELECT s.subscription_id,
+       m.name  AS member, m.phone,
+       p.plan_name,
+       p.price AS plan_price,
+       COALESCE(SUM(py.amount), 0)           AS amount_paid,
+       p.price - COALESCE(SUM(py.amount), 0) AS amount_due
+FROM subscription s
+JOIN member  m       ON m.member_id = s.member_id
+JOIN plan    p       ON p.plan_id   = s.plan_id
+LEFT JOIN payment py ON py.subscription_id = s.subscription_id
+GROUP BY s.subscription_id, m.name, m.phone, p.plan_name, p.price;
+CREATE VIEW
+SELECT member, plan_name, plan_price, amount_paid, amount_due
+FROM v_member_dues
+ORDER BY amount_due DESC
+LIMIT 8;
+     member     |    plan_name    | plan_price | amount_paid | amount_due 
+----------------+-----------------+------------+-------------+------------
+ Rahul Verma    | Annual          |   13000.00 |     6000.00 |    7000.00
+ Imran Khan     | Annual          |   13000.00 |    10000.00 |    3000.00
+ Sneha Reddy    | Quarterly       |    4000.00 |     3000.00 |    1000.00
+ Kavya Hegde    | Student Monthly |    1000.00 |           0 |    1000.00
+ Lakshmi Prasad | Quarterly       |    4000.00 |     4000.00 |       0.00
+ Fathima Begum  | Monthly         |    1500.00 |     1500.00 |       0.00
+ Fathima Begum  | Monthly         |    1500.00 |     1500.00 |       0.00
+ Suresh Patil   | Half-Yearly     |    7500.00 |     7500.00 |       0.00
+(8 rows)
+
+SELECT member, phone, plan_name, end_date, days_left
+FROM v_active_memberships
+WHERE days_left <= 7
+ORDER BY days_left;
+    member     |   phone    |    plan_name    |  end_date  | days_left 
+---------------+------------+-----------------+------------+-----------
+ Mohammed Faiz | 9845100003 | Quarterly       | 2026-12-07 |         1
+ Divya Menon   | 9845100006 | Monthly         | 2026-12-10 |         4
+ Kavya Hegde   | 9845100008 | Student Monthly | 2026-12-11 |         5
+ Sneha Reddy   | 9845100002 | Quarterly       | 2026-12-12 |         6
+(4 rows)
+
+SELECT member, phone, plan_name, plan_price, amount_paid, amount_due
+FROM v_member_dues
+WHERE amount_due > 0
+ORDER BY amount_due DESC;
+   member    |   phone    |    plan_name    | plan_price | amount_paid | amount_due 
+-------------+------------+-----------------+------------+-------------+------------
+ Rahul Verma | 9845100005 | Annual          |   13000.00 |     6000.00 |    7000.00
+ Imran Khan  | 9845100013 | Annual          |   13000.00 |    10000.00 |    3000.00
+ Sneha Reddy | 9845100002 | Quarterly       |    4000.00 |     3000.00 |    1000.00
+ Kavya Hegde | 9845100008 | Student Monthly |    1000.00 |           0 |    1000.00
+(4 rows)
+
+SELECT SUM(amount_due) AS total_outstanding
+FROM v_member_dues
+WHERE amount_due > 0;
+ total_outstanding 
+-------------------
+          12000.00
+(1 row)
+
+SELECT TO_CHAR(DATE_TRUNC('month', payment_date), 'Mon YYYY') AS month,
+       COUNT(*)    AS payments,
+       SUM(amount) AS revenue
+FROM payment
+WHERE payment_date >= DATE_TRUNC('month', CURRENT_DATE) - INTERVAL '5 months'
+GROUP BY DATE_TRUNC('month', payment_date)
+ORDER BY DATE_TRUNC('month', payment_date);
+  month   | payments | revenue  
+----------+----------+----------
+ Jul 2026 |        1 |  1000.00
+ Aug 2026 |        1 |  1000.00
+ Sep 2026 |        4 | 11500.00
+ Oct 2026 |        5 | 17500.00
+ Nov 2026 |        6 | 23500.00
+(5 rows)
+
+SELECT v.member, v.phone, v.plan_name,
+       MAX(a.check_in_date)                  AS last_visit,
+       CURRENT_DATE - MAX(a.check_in_date)   AS days_absent
+FROM v_active_memberships v
+LEFT JOIN attendance a ON a.member_id = v.member_id
+GROUP BY v.member_id, v.member, v.phone, v.plan_name
+HAVING MAX(a.check_in_date) IS NULL
+    OR MAX(a.check_in_date) < CURRENT_DATE - 14
+ORDER BY days_absent DESC NULLS FIRST;
+     member     |   phone    |  plan_name  | last_visit | days_absent 
+----------------+------------+-------------+------------+-------------
+ Pooja Kulkarni | 9845100012 | Half-Yearly | 2026-11-17 |          19
+ Imran Khan     | 9845100013 | Annual      | 2026-11-18 |          18
+(2 rows)
+
+SELECT t.name AS trainer, t.specialization,
+       COUNT(DISTINCT s.subscription_id) FILTER (WHERE s.end_date >= CURRENT_DATE) AS active_clients,
+       COALESCE(SUM(py.amount), 0) AS revenue_generated
+FROM trainer t
+LEFT JOIN subscription s ON s.trainer_id = t.trainer_id
+LEFT JOIN payment py     ON py.subscription_id = s.subscription_id
+GROUP BY t.trainer_id, t.name, t.specialization
+ORDER BY revenue_generated DESC;
+    trainer    |  specialization   | active_clients | revenue_generated 
+---------------+-------------------+----------------+-------------------
+ Arjun Rao     | Strength Training |              3 |          51000.00
+ Priya Nair    | Yoga              |              3 |          18000.00
+ Karthik Gowda | CrossFit          |              3 |          14000.00
+ Meera Iyer    | Zumba             |              2 |           6000.00
+ Vikram Shetty | Weight Loss       |              0 |                 0
+(5 rows)
+
+SELECT CASE WHEN check_in_time < '12:00' THEN 'Morning (before 12)'
+            ELSE 'Evening (after 12)' END  AS slot,
+       EXTRACT(HOUR FROM check_in_time)    AS hour,
+       COUNT(*)                            AS check_ins
+FROM attendance
+WHERE check_in_date >= CURRENT_DATE - 30
+GROUP BY slot, hour
+ORDER BY check_ins DESC;
+        slot         | hour | check_ins 
+---------------------+------+-----------
+ Morning (before 12) |    7 |        27
+ Morning (before 12) |    6 |        24
+ Evening (after 12)  |   18 |        23
+ Evening (after 12)  |   19 |        15
+ Morning (before 12) |    5 |        13
+ Evening (after 12)  |   20 |        12
+ Evening (after 12)  |   17 |         4
+(7 rows)
+

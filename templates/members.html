@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import chev, plus, initials, days_pill %}
+{% block title %}Members{% endblock %}
+{% block heading %}Members{% endblock %}
+{% block actions %}
+  <a class="btn" href="{{ url_for('member_new') }}">{{ plus() }}<span>New</span></a>
+{% endblock %}
+
+{% block content %}
+<form class="search" method="get">
+  <svg viewBox="0 0 24 24"><path d="m21 21-4.3-4.3M11 18a7 7 0 1 0 0-14 7 7 0 0 0 0 14"/></svg>
+  <input type="search" name="q" value="{{ q }}" placeholder="Search name or phone" autocomplete="off">
+</form>
+
+<div class="list">
+  {% for m in members %}
+  <a class="row" href="{{ url_for('member_detail', member_id=m.member_id) }}">
+    <div class="avatar">{{ initials(m.name) }}</div>
+    <div class="body">
+      <div class="title">{{ m.name }}</div>
+      <div class="meta">{{ m.plan_name or ('Inactive' if m.status == 'Inactive' else 'No active plan') }} · {{ m.phone }}</div>
+    </div>
+    {{ days_pill(m.days_left) }}
+    {{ chev() }}
+  </a>
+  {% else %}
+  <div class="empty">No members match “{{ q }}”.</div>
+  {% endfor %}
+</div>
+<p class="sub" style="margin:10px 4px">{{ members|length }} member{{ 's' if members|length != 1 }}</p>
+{% endblock %}

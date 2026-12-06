@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% from "_macros.html" import back, plus, initials %}
+{% block title %}{{ m.name }}{% endblock %}
+{% block back %}{{ back(url_for('members')) }}{% endblock %}
+{% block heading %}Member{% endblock %}
+{% block actions %}
+  <a class="btn secondary small" href="{{ url_for('member_edit', member_id=m.member_id) }}">Edit</a>
+{% endblock %}
+
+{% block content %}
+<div class="card section">
+  <div class="profile">
+    <div class="avatar">{{ initials(m.name) }}</div>
+    <div>
+      <h2>{{ m.name }}</h2>
+      <span class="pill {{ 'green' if m.status == 'Active' else '' }}">{{ m.status }}</span>
+    </div>
+  </div>
+  <div class="kv">
+    <div><div class="k">Phone</div><div class="v"><a href="tel:{{ m.phone }}">{{ m.phone }}</a></div></div>
+    <div><div class="k">Email</div><div class="v">{{ m.email or '—' }}</div></div>
+    <div><div class="k">Member since</div><div class="v">{{ m.join_date|nice_date }}</div></div>
+    <div><div class="k">Date of birth</div><div class="v">{{ m.dob|nice_date }}</div></div>
+    <div><div class="k">Visits · 30 days</div><div class="v">{{ visits.last_30 }}</div></div>
+    <div><div class="k">Total visits</div><div class="v">{{ visits.total }}</div></div>
+    <div><div class="k">Last visit</div><div class="v">{{ visits.last_visit|nice_date }}</div></div>
+    <div><div class="k">Gender</div><div class="v">{{ {'M':'Male','F':'Female','O':'Other'}[m.gender] }}</div></div>
+  </div>
+</div>
+
+<div class="actions-row">
+  <a class="btn" href="{{ url_for('subscription_new', member_id=m.member_id) }}">{{ plus() }}New plan</a>
+</div>
+
+<section class="section">
+  <div class="section-head"><h2>Subscriptions</h2></div>
+  <div class="list plain">
+    {% for s in subs %}
+    <div class="row">
+      <div class="body">
+        <div class="title">{{ s.plan_name }}</div>
+        <div class="meta">{{ s.start_date|nice_date }} → {{ s.end_date|nice_date }} · Trainer: {{ s.trainer }}</div>
+      </div>
+      <div class="end">
+        {% if s.amount_due > 0 %}
+          <a class="pill orange" href="{{ url_for('payment_new', sub=s.subscription_id) }}">Due {{ s.amount_due|inr }}</a>
+        {% else %}
+          <span class="pill green">Paid</span>
+        {% endif %}
+        <div class="meta" style="margin-top:4px">{{ 'Running' if s.running else 'Ended' }}</div>
+      </div>
+    </div>
+    {% else %}<div class="empty">No subscriptions yet.</div>{% endfor %}
+  </div>
+</section>
+
+<section class="section">
+  <div class="section-head"><h2>Payments</h2></div>
+  <div class="list plain">
+    {% for p in payments %}
+    <div class="row">
+      <div class="body">
+        <div class="title">{{ p.amount|inr }}</div>
+        <div class="meta">{{ p.plan_name }} · {{ p.payment_date|nice_date }}</div>
+      </div>
+      <span class="pill blue">{{ p.mode }}</span>
+    </div>
+    {% else %}<div class="empty">No payments yet.</div>{% endfor %}
+  </div>
+</section>
+
+<form method="post" action="{{ url_for('member_delete', member_id=m.member_id) }}"
+      onsubmit="return confirm('Delete {{ m.name }}? Their subscriptions, payments and attendance will also be deleted.')">
+  <button class="btn danger block" type="submit">Delete member</button>
+</form>
+{% endblock %}

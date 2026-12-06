@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% from "_macros.html" import plus, initials %}
+{% block title %}Trainers{% endblock %}
+{% block heading %}Trainers{% endblock %}
+{% block actions %}
+  <a class="btn" href="{{ url_for('trainer_form') }}">{{ plus() }}<span>New</span></a>
+{% endblock %}
+
+{% block content %}
+<div class="list">
+  {% for t in trainers %}
+  <div class="row">
+    <div class="avatar hide-sm">{{ initials(t.name) }}</div>
+    <div class="body">
+      <div class="title"><a href="{{ url_for('trainer_form', trainer_id=t.trainer_id) }}" style="color:inherit">{{ t.name }}</a></div>
+      <div class="meta">{{ t.specialization }} · {{ t.salary|inr }}/mo · since {{ t.hire_date.strftime('%b %Y') }}</div>
+    </div>
+    <span class="pill {{ 'blue' if t.active_clients else '' }}">{{ t.active_clients }} client{{ 's' if t.active_clients != 1 }}</span>
+    <a class="btn secondary small hide-sm" href="{{ url_for('trainer_form', trainer_id=t.trainer_id) }}">Edit</a>
+    <form class="inline" method="post" action="{{ url_for('trainer_delete', trainer_id=t.trainer_id) }}"
+          onsubmit="return confirm('Remove {{ t.name }}? Their members will be left without a trainer.')">
+      <button class="btn danger icon small" aria-label="Remove trainer">
+        <svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </form>
+  </div>
+  {% else %}<div class="empty">No trainers yet.</div>{% endfor %}
+</div>
+{% endblock %}

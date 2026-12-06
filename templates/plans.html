@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% from "_macros.html" import plus %}
+{% block title %}Plans{% endblock %}
+{% block heading %}Plans{% endblock %}
+{% block actions %}
+  <a class="btn" href="{{ url_for('plan_form') }}">{{ plus() }}<span>New</span></a>
+{% endblock %}
+
+{% block content %}
+<div class="list plain">
+  {% for p in plans %}
+  <div class="row">
+    <div class="body">
+      <div class="title"><a href="{{ url_for('plan_form', plan_id=p.plan_id) }}" style="color:inherit">{{ p.plan_name }}</a></div>
+      <div class="meta">{{ p.duration_months }} month{{ 's' if p.duration_months != 1 }} · {{ (p.price / p.duration_months)|inr }}/mo</div>
+    </div>
+    <div class="end">
+      <div class="amount">{{ p.price|inr }}</div>
+      <div class="meta">sold {{ p.times_sold }}×</div>
+    </div>
+    <a class="btn secondary small hide-sm" href="{{ url_for('plan_form', plan_id=p.plan_id) }}">Edit</a>
+    <form class="inline" method="post" action="{{ url_for('plan_delete', plan_id=p.plan_id) }}"
+          onsubmit="return confirm('Delete the {{ p.plan_name }} plan?')">
+      <button class="btn danger icon small" aria-label="Delete plan">
+        <svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg>
+      </button>
+    </form>
+  </div>
+  {% endfor %}
+</div>
+<p class="sub" style="margin:10px 4px">Plans already sold can't be deleted (foreign key ON DELETE RESTRICT).</p>
+{% endblock %}

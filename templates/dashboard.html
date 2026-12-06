@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% from "_macros.html" import chev, initials %}
+{% block title %}Home{% endblock %}
+{% block heading %}Today{% endblock %}
+{% block actions %}
+  <a class="btn" href="{{ url_for('checkin') }}">Check in</a>
+{% endblock %}
+
+{% block content %}
+<p class="sub" style="margin:-12px 4px 18px">{{ today.strftime('%A, %d %B %Y') }}</p>
+
+<div class="stats">
+  <div class="stat">
+    <div class="label">Active members</div>
+    <div class="value">{{ stats.active_members }}</div>
+    <div class="note">of {{ stats.total_members }} registered</div>
+  </div>
+  <div class="stat good">
+    <div class="label">Revenue · 30 days</div>
+    <div class="value">{{ stats.revenue_30d|inr }}</div>
+    <div class="note">all payment modes</div>
+  </div>
+  <div class="stat warn">
+    <div class="label">Pending dues</div>
+    <div class="value">{{ stats.dues|inr }}</div>
+    <div class="note"><a href="{{ url_for('payments') }}">Collect →</a></div>
+  </div>
+  <div class="stat">
+    <div class="label">Check-ins today</div>
+    <div class="value">{{ stats.checkins_today }}</div>
+    <div class="note"><a href="{{ url_for('checkin') }}">Open check-in →</a></div>
+  </div>
+</div>
+
+<div class="grid-2">
+  <section class="section">
+    <div class="section-head">
+      <div><h2>Expiring this week</h2><p>Call to renew</p></div>
+    </div>
+    <div class="list">
+      {% for r in expiring %}
+      <a class="row" href="tel:{{ r.phone }}">
+        <div class="avatar">{{ initials(r.member) }}</div>
+        <div class="body">
+          <div class="title">{{ r.member }}</div>
+          <div class="meta">{{ r.plan_name }} · ends {{ r.end_date|nice_date }}</div>
+        </div>
+        <span class="pill orange">{{ r.days_left }}d</span>
+      </a>
+      {% else %}<div class="empty">No memberships expiring this week.</div>{% endfor %}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div><h2>At risk</h2><p>Paying but absent 14+ days</p></div>
+    </div>
+    <div class="list">
+      {% for r in at_risk %}
+      <a class="row" href="tel:{{ r.phone }}">
+        <div class="avatar">{{ initials(r.member) }}</div>
+        <div class="body">
+          <div class="title">{{ r.member }}</div>
+          <div class="meta">Last visit {{ r.last_visit|nice_date }}</div>
+        </div>
+        <span class="pill red">{{ r.days_absent if r.days_absent is not none else 'Never' }}{{ 'd' if r.days_absent is not none }}</span>
+      </a>
+      {% else %}<div class="empty">Everyone's showing up. 💪</div>{% endfor %}
+    </div>
+  </section>
+</div>
+
+<section class="section">
+  <div class="section-head"><h2>Manage</h2></div>
+  <div class="quick">
+    <a href="{{ url_for('trainers') }}"><svg viewBox="0 0 24 24"><path d="M6 7v10M18 7v10M3 9v6M21 9v6M6 12h12"/></svg>Trainers</a>
+    <a href="{{ url_for('plans') }}"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4zM8 9h8M8 13h8M8 17h5"/></svg>Plans</a>
+  </div>
+</section>
+{% endblock %}

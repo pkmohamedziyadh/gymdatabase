@@ -1,0 +1,47 @@
+{% extends "base.html" %}
+{% from "_macros.html" import initials %}
+{% block title %}Check-in{% endblock %}
+{% block heading %}Check-in{% endblock %}
+
+{% block content %}
+<div class="grid-2">
+  <section class="section">
+    <div class="section-head">
+      <div><h2>Members with active plans</h2><p>Tap to check in</p></div>
+    </div>
+    <div class="list">
+      {% for m in active %}
+      <div class="row">
+        <div class="avatar">{{ initials(m.member) }}</div>
+        <div class="body">
+          <div class="title">{{ m.member }}</div>
+          <div class="meta">{{ m.plan_name }}</div>
+        </div>
+        {% if m.done_today %}
+          <span class="pill green">✓ In</span>
+        {% else %}
+          <form class="inline" method="post">
+            <input type="hidden" name="member_id" value="{{ m.member_id }}">
+            <button class="btn small" type="submit">Check in</button>
+          </form>
+        {% endif %}
+      </div>
+      {% else %}<div class="empty">No members with active plans.</div>{% endfor %}
+    </div>
+  </section>
+
+  <section class="section">
+    <div class="section-head">
+      <div><h2>Today</h2><p>{{ today_list|length }} check-in{{ 's' if today_list|length != 1 }}</p></div>
+    </div>
+    <div class="list plain">
+      {% for c in today_list %}
+      <a class="row" href="{{ url_for('member_detail', member_id=c.member_id) }}">
+        <div class="body"><div class="title">{{ c.name }}</div></div>
+        <span class="meta">{{ c.check_in_time.strftime('%I:%M %p') }}</span>
+      </a>
+      {% else %}<div class="empty">Nobody has checked in yet today.</div>{% endfor %}
+    </div>
+  </section>
+</div>
+{% endblock %}
