@@ -1,0 +1,105 @@
+{% extends "base.html" %}
+{% block title %}Database{% endblock %}
+{% block heading %}Database{% endblock %}
+
+{% macro coltype(c) -%}
+  {%- set t = c.data_type -%}
+  {%- if t == 'character varying' -%}varchar({{ c.character_maximum_length }})
+  {%- elif t == 'character' -%}char({{ c.character_maximum_length }})
+  {%- elif t == 'numeric' and c.numeric_precision -%}numeric({{ c.numeric_precision }},{{ c.numeric_scale }})
+  {%- elif t == 'time without time zone' -%}time
+  {%- else -%}{{ t }}{%- endif -%}
+{%- endmacro %}
+
+{% block content %}
+<p class="sub" style="margin:-12px 4px 18px">Live PostgreSQL data, read-only. Every change made in the app shows up here instantly.</p>
+
+<div class="db-picker">
+  <span class="db-group">Tables</span>
+  {% for t in tables %}
+    <a class="chip {{ 'on' if t == name }}" href="{{ url_for('database', t=t) }}">{{ t }} <b>{{ counts[t] }}</b></a>
+  {% endfor %}
+  <span class="db-group">Views</span>
+  {% for v in views %}
+    <a class="chip view {{ 'on' if v == name }}" href="{{ url_for('database', t=v) }}">{{ v }} <b>{{ counts[v] }}</b></a>
+  {% endfor %}
+</div>
+
+<div class="grid-2 db-grid">
+  <section class="section">
+    <div class="section-head">
+      <div><h2 class="mono-title">{{ name }}</h2>
+        <p>{{ 'View' if is_view else 'Table' }} · {{ columns|length }} columns · {{ total }} row{{ 's' if total != 1 }}</p></div>
+    </div>
+    <div class="list plain">
+      {% for c in columns %}
+      <div class="row">
+        <div class="body">
+          <div class="title mono">{{ c.column_name }}
+            {% if c.column_name in pk_cols %}<span class="pill orange">PK</span>{% endif %}
+            {% if c.column_name in fk_cols %}<span class="pill blue">FK</span>{% endif %}
+          </div>
+          <div class="meta mono">{{ coltype(c) }}{% if c.column_default %} · default {{ c.column_default.replace('::character varying', '').replace("::regclass", '') }}{% endif %}</div>
+        </div>
+        <span class="pill {{ '' if c.is_nullable == 'YES' else 'green' }}">{{ 'NULL' if c.is_nullable == 'YES' else 'NOT NULL' }}</span>
+      </div>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="section">
+    {% if is_view %}
+      <div class="section-head"><div><h2>View definition</h2><p>The saved query behind this view</p></div></div>
+      <div class="card"><pre class="sqlbox">{{ definition }}</pre></div>
+    {% else %}
+      <div class="section-head"><div><h2>Constraints</h2><p>Enforced by PostgreSQL on every insert and update</p></div></div>
+      <div class="list plain">
+        {% for c in constraints %}
+        <div class="row">
+          <div class="body">
+            <div class="title mono" style="white-space:normal">{{ c.conname }}</div>
+            <div class="meta mono" style="white-space:normal">{{ c.def }}</div>
+          </div>
+          <span class="pill {{ {'p':'orange','f':'blue','u':'green'}.get(c.contype, '') }}">{{ c.kind }}</span>
+        </div>
+        {% endfor %}
+      </div>
+    {% endif %}
+  </section>
+</div>
+
+<section class="section">
+  <div class="section-head">
+    <div><h2>Rows</h2>
+      <p>{% if total %}Showing {{ (page - 1) * page_size + 1 }}–{{ (page - 1) * page_size + rows|length }} of {{ total }}{% else %}No rows{% endif %}</p></div>
+    {% if pages > 1 %}
+    <div class="pager">
+      {% if page > 1 %}<a class="btn secondary small" href="{{ url_for('database', t=name, page=page-1) }}">← Prev</a>{% endif %}
+      <span class="meta">Page {{ page }} / {{ pages }}</span>
+      {% if page < pages %}<a class="btn secondary small" href="{{ url_for('database', t=name, page=page+1) }}">Next →</a>{% endif %}
+    </div>
+    {% endif %}
+  </div>
+  <div class="card">
+    {% if rows %}
+    <div class="table-wrap">
+      <table class="dbtable">
+        <thead><tr>{% for c in cols %}<th>{{ c }}</th>{% endfor %}</tr></thead>
+        <tbody>
+          {% for r in rows %}<tr>
+            {% for c in cols %}{% set v = r[c] %}
+              <td class="{{ 'pk' if c in pk_cols else ('fk' if c in fk_cols else '') }}">
+                {%- if v is none -%}<span class="null">NULL</span>
+                {%- elif v.strftime is defined and v.year is defined -%}{{ v.isoformat() }}
+                {%- elif v.strftime is defined -%}{{ v.strftime('%H:%M') }}
+                {%- else -%}{{ v }}{%- endif -%}
+              </td>
+            {% endfor %}
+          </tr>{% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}<div class="empty">This {{ 'view' if is_view else 'table' }} is empty.</div>{% endif %}
+  </div>
+</section>
+{% endblock %}

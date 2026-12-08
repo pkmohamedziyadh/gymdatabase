@@ -3,6 +3,7 @@ import os
 from datetime import date
 
 import psycopg
+from psycopg import sql
 from flask import Flask, flash, redirect, render_template, request, url_for
 
 import db
@@ -510,6 +511,69 @@ def reports():
         cols, rows = db.query_table(r["sql"])
         results.append({**r, "cols": cols, "rows": rows})
     return render_template("reports.html", reports=results)
+
+
+# ---------------------------------------------------------------------------
+# Database browser (read-only): every table and view, its structure and rows
+# ---------------------------------------------------------------------------
+DB_TABLES = ["member", "trainer", "plan", "subscription", "payment", "attendance"]
+DB_VIEWS = ["v_active_memberships", "v_member_dues"]
+PAGE_SIZE = 50
+CONSTRAINT_KINDS = {"p": "PRIMARY KEY", "f": "FOREIGN KEY", "u": "UNIQUE", "c": "CHECK"}
+
+
+@app.route("/database")
+def database():
+    name = request.args.get("t", "member")
+    if name not in DB_TABLES + DB_VIEWS:  # whitelist: only our own tables and views
+        name = "member"
+    is_view = name in DB_VIEWS
+    try:
+        page = max(1, int(request.args.get("page", 1)))
+    except ValueError:
+        page = 1
+
+    counts = {t: db.query(sql.SQL("SELECT COUNT(*) AS n FROM {}").format(sql.Identifier(t)), one=True)["n"]
+              for t in DB_TABLES + DB_VIEWS}
+    columns = db.query("""
+        SELECT column_name, data_type, character_maximum_length, numeric_precision, numeric_scale,
+               is_nullable, column_default
+        FROM information_schema.columns
+        WHERE table_schema = 'public' AND table_name = %s
+        ORDER BY ordinal_position
+    """, [name])
+    constraints, definition = [], None
+    if is_view:
+        definition = db.query("SELECT pg_get_viewdef(%s::regclass, true) AS d", [name], one=True)["d"]
+    else:
+        constraints = db.query("""
+            SELECT conname, contype, pg_get_constraintdef(oid) AS def
+            FROM pg_constraint
+            WHERE conrelid = %s::regclass
+            ORDER BY CASE contype WHEN 'p' THEN 1 WHEN 'f' THEN 2 WHEN 'u' THEN 3 ELSE 4 END, conname
+        """, [name])
+        for c in constraints:
+            c["kind"] = CONSTRAINT_KINDS.get(c["contype"], c["contype"])
+
+    total = counts[name]
+    pages = max(1, -(-total // PAGE_SIZE))
+    page = min(page, pages)
+    cols, rows = db.query_table(
+        sql.SQL("SELECT * FROM {} ORDER BY 1 LIMIT %s OFFSET %s").format(sql.Identifier(name)),
+        [PAGE_SIZE, (page - 1) * PAGE_SIZE])
+    pk_cols = set()
+    fk_cols = set()
+    for c in constraints:
+        inside = c["def"].split("(", 1)[1].split(")", 1)[0] if "(" in c["def"] else ""
+        names = {x.strip() for x in inside.split(",")}
+        if c["contype"] == "p":
+            pk_cols |= names
+        elif c["contype"] == "f":
+            fk_cols |= names
+    return render_template("database.html", name=name, is_view=is_view, tables=DB_TABLES, views=DB_VIEWS,
+                           counts=counts, columns=columns, constraints=constraints, definition=definition,
+                           cols=cols, rows=rows, page=page, pages=pages, total=total,
+                           pk_cols=pk_cols, fk_cols=fk_cols, page_size=PAGE_SIZE)
 
 
 @app.route("/reset-demo", methods=["POST"])

@@ -220,3 +220,27 @@ details.sql pre { margin: 10px 0 0; padding: 14px; border-radius: 12px; backgrou
   .list .row:has(.hide-sm) + .row::before { left: 16px; }
 }
 .field input::placeholder { color: var(--muted); opacity: .7; }
+
+/* ---------- Database browser ---------- */
+.db-picker { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 24px; }
+.db-group { width: 100%; font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em;
+            color: var(--muted); margin: 4px 4px 0; }
+.chip { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 99px;
+        background: var(--card); border: 1px solid var(--hair); color: var(--text); font: 500 14px var(--mono); }
+.chip b { font: 600 12px var(--font); color: var(--muted); background: var(--fill); padding: 1px 8px; border-radius: 99px; }
+.chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.chip.on b { background: rgba(255,255,255,.22); color: #fff; }
+.chip.view { font-style: italic; }
+.mono, .mono-title { font-family: var(--mono); }
+.mono-title { font-size: 20px !important; }
+.row .title.mono { font-size: 15px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+.row .title.mono .pill { font-family: var(--font); font-size: 11px; padding: 1px 7px; }
+.row .meta.mono { font-size: 12.5px; }
+.sqlbox { margin: 0; font: 13px/1.6 var(--mono); white-space: pre-wrap; color: var(--text); overflow-x: auto; }
+.pager { display: flex; align-items: center; gap: 10px; }
+table.dbtable { font-family: var(--mono); font-size: 13px; }
+table.dbtable th { font-family: var(--mono); text-transform: none; letter-spacing: 0; font-size: 12px; }
+table.dbtable td.pk { color: var(--orange); font-weight: 600; }
+table.dbtable td.fk { color: var(--accent); }
+table.dbtable .null { color: var(--muted); font-style: italic; opacity: .7; }
+.db-grid { align-items: start; }
